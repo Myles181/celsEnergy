@@ -249,6 +249,92 @@ export const recordQuoteEvent = createServerFn()
     return { ok: true };
   });
 
+// ─── reviews ──────────────────────────────────────────────────────────────────
+
+export type Review = {
+  id: string;
+  name: string;
+  role: string;
+  rating: number;
+  text: string;
+  createdAt: string;
+};
+
+function mapReview(r: Record<string, unknown>): Review {
+  return {
+    id: String(r['id']),
+    name: String(r['name']),
+    role: String(r['role'] ?? ""),
+    rating: Number(r['rating']),
+    text: String(r['text']),
+    createdAt: String(r['created_at']),
+  };
+}
+
+// Public: submit a review (visible to everyone immediately).
+export const submitReview = createServerFn()
+  .validator(z.object({
+    name: z.string().trim().min(2).max(80),
+    role: z.string().trim().max(80).optional().default(""),
+    rating: z.number().int().min(1).max(5),
+    text: z.string().trim().min(10).max(1000),
+  }))
+  .handler(async ({ data }): Promise<{ ok: boolean }> => {
+    await initDb();
+    const sql = getDb();
+    const id = crypto.randomUUID();
+    await sql`
+      INSERT INTO reviews (id, name, role, rating, text, status)
+      VALUES (${id}, ${data.name}, ${data.role}, ${data.rating}, ${data.text}, ${"published"})
+    `;
+    return { ok: true };
+  });
+
+// Public: list published reviews (never returns soft-deleted rows).
+export const getPublicReviews = createServerFn().handler(
+  async (): Promise<Review[]> => {
+    try {
+      await initDb();
+      const sql = getDb();
+      const rows = await sql`
+        SELECT id, name, role, rating, text, created_at
+        FROM reviews
+        WHERE status = 'published'
+        ORDER BY created_at DESC
+      `;
+      return (rows as Array<Record<string, unknown>>).map(mapReview);
+    } catch {
+      return [];
+    }
+  }
+);
+
+// Admin: list published reviews (soft-deleted ones are excluded here too).
+export const getAdminReviews = createServerFn()
+  .validator(z.object({ token: z.string() }))
+  .handler(async ({ data }): Promise<Review[]> => {
+    await requireSession(data.token);
+    const sql = getDb();
+    const rows = await sql`
+      SELECT id, name, role, rating, text, created_at
+      FROM reviews
+      WHERE status = 'published'
+      ORDER BY created_at DESC
+    `;
+    return (rows as Array<Record<string, unknown>>).map(mapReview);
+  });
+
+// Admin: soft-delete a review. The row stays in the DB with status 'deleted'
+// and is never shown again on the public site or in the admin UI.
+export const deleteReview = createServerFn()
+  .validator(z.object({ token: z.string(), id: z.string() }))
+  .handler(async ({ data }): Promise<{ ok: boolean }> => {
+    await requireSession(data.token);
+    const sql = getDb();
+    await sql`UPDATE reviews SET status = 'deleted' WHERE id = ${data.id}`;
+    return { ok: true };
+  });
+
 // ─── activity data (admin only) ──────────────────────────────────────────────
 
 export type ActivityData = {

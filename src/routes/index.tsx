@@ -1,7 +1,7 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { getSolarConfig, recordVisit, updateVisitDuration, recordQuoteEvent } from "@/lib/admin-server";
+import { getSolarConfig, recordVisit, updateVisitDuration, recordQuoteEvent, getPublicReviews } from "@/lib/admin-server";
 import { DEFAULT_SOLAR_CONFIG, type SolarConfig } from "@/lib/solar-config";
 import {
   Sun,
@@ -43,9 +43,24 @@ import { cn } from "@/lib/utils";
 
 import logoImage from "@/assets/cels-logo.jpg";
 import heroImage from "@/assets/solar-hero.jpg";
-import packageHome from "@/assets/package-home.jpg";
-import packageBusiness from "@/assets/package-business.jpg";
-import packagePremium from "@/assets/package-premium.jpg";
+import gallery1 from "@/assets/whatsapp-2.30.45.jpeg";
+import gallery2 from "@/assets/whatsapp-2.32.00.jpeg";
+import gallery3 from "@/assets/whatsapp-2.32.26.jpeg";
+import gallery4 from "@/assets/whatsapp-2.34.09.jpeg";
+import gallery5 from "@/assets/whatsapp-2.36.25.jpeg";
+import gallery6 from "@/assets/whatsapp-2.38.49.jpeg";
+import gallery7 from "@/assets/whatsapp-2.39.18.jpeg";
+import gallery8 from "@/assets/whatsapp-2.39.28.jpeg";
+
+// Note: gallery4, gallery6 & gallery8 are featured in the Packages section,
+// so they're intentionally left out of the carousel to avoid duplication.
+const GALLERY_IMAGES = [
+  { src: gallery1, caption: "Hybrid inverter & battery setup" },
+  { src: gallery2, caption: "Rooftop panel installation" },
+  { src: gallery3, caption: "Rooftop array & floodlight" },
+  { src: gallery5, caption: "Installation in progress" },
+  { src: gallery7, caption: "Our installation team at work" },
+] as const;
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -75,12 +90,6 @@ export const Route = createFileRoute("/")({
   }),
   component: Index,
 });
-
-const GOOGLE_MAPS_LISTING =
-  "https://maps.app.goo.gl/bGCFpnN2fzTSeDKz7";
-// Write-review: same listing URL — Google Maps shows "Write a review" prominently on the page.
-// To get a direct review dialog link, go to Google Business Profile → Get more reviews → copy the link.
-const GOOGLE_MAPS_WRITE_REVIEW = GOOGLE_MAPS_LISTING;
 
 const navLinks = [
   { label: "Services", href: "#services" },
@@ -134,6 +143,10 @@ function useVisitorTracking() {
 
 function Index() {
   useVisitorTracking();
+  const { data: reviews = [] } = useQuery({
+    queryKey: ["public-reviews"],
+    queryFn: () => getPublicReviews(),
+  });
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [quoteContext, setQuoteContext] = useState<{
     package: string;
@@ -388,6 +401,9 @@ function Index() {
           </div>
         </section>
 
+        {/* Project Gallery (glassmorphism auto-slider) */}
+        <ProjectGallery />
+
         {/* Solar Load Calculator Section */}
         <section id="calculator" className="bg-gradient-to-b from-white to-brand-green-light/20 py-20 sm:py-28 border-t border-border/40">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -447,7 +463,7 @@ function Index() {
             <div className="mt-14 grid gap-6 lg:grid-cols-3">
               {[
                 {
-                  image: packageHome,
+                  image: gallery6,
                   title: "3.5 kVA Home Starter",
                   subtitle: "Perfect for apartments & small homes",
                   price: "₦1,850,000",
@@ -461,7 +477,7 @@ function Index() {
                   popular: false,
                 },
                 {
-                  image: packageBusiness,
+                  image: gallery8,
                   title: "5 kVA Family Backup",
                   subtitle: "Reliable power for medium homes",
                   price: "₦2,950,000",
@@ -475,7 +491,7 @@ function Index() {
                   popular: true,
                 },
                 {
-                  image: packagePremium,
+                  image: gallery4,
                   title: "10 kVA Commercial Kit",
                   subtitle: "For offices, shops & estates",
                   price: "Custom quote",
@@ -561,59 +577,58 @@ function Index() {
               </p>
             </div>
 
-            <div className="mt-14 grid gap-6 md:grid-cols-3">
-              {[
-                {
-                  name: "Chinedu Obi",
-                  role: "Homeowner, Lekki",
-                  text: "Since CELS installed our 5kVA system, generator noise is history. My family sleeps better and our monthly power costs dropped significantly.",
-                  rating: 5,
-                },
-                {
-                  name: "Adaobi Nwosu",
-                  role: "Boutique Owner, Ikeja",
-                  text: "My shop now runs on solar during the day. No more fuel trips and my customers enjoy uninterrupted air conditioning. Best business decision this year.",
-                  rating: 5,
-                },
-                {
-                  name: "Emeka Udo",
-                  role: "Estate Manager, Victoria Island",
-                  text: "CELS handled the full estate installation professionally. Their team was punctual, tidy, and the system has been running smoothly for over a year.",
-                  rating: 5,
-                },
-              ].map((review) => (
-                <Card key={review.name} className="border-border/60 bg-white">
-                  <CardContent className="p-6">
-                    <Quote className="h-8 w-8 text-brand-gold" />
-                    <p className="mt-4 text-foreground">{review.text}</p>
-                    <div className="mt-4 flex items-center gap-1">
-                      {Array.from({ length: review.rating }).map((_, i) => (
-                        <Star key={i} className="h-4 w-4 fill-brand-gold text-brand-gold" />
-                      ))}
-                    </div>
-                    <div className="mt-5 flex items-center gap-3">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-green text-sm font-semibold text-white">
-                        {review.name
-                          .split(" ")
-                          .map((n) => n[0])
-                          .join("")}
+            {reviews.length === 0 ? (
+              <div className="mt-14 text-center">
+                <p className="text-muted-foreground">
+                  No reviews yet — be the first to share your experience with CELS Energy.
+                </p>
+              </div>
+            ) : (
+              <div className="mt-14 grid gap-6 md:grid-cols-3">
+                {reviews.slice(0, 3).map((review) => (
+                  <Card key={review.id} className="border-border/60 bg-white">
+                    <CardContent className="p-6">
+                      <Quote className="h-8 w-8 text-brand-gold" />
+                      <p className="mt-4 text-foreground">{review.text}</p>
+                      <div className="mt-4 flex items-center gap-1">
+                        {Array.from({ length: 5 }).map((_, i) => (
+                          <Star
+                            key={i}
+                            className={cn(
+                              "h-4 w-4",
+                              i < review.rating
+                                ? "fill-brand-gold text-brand-gold"
+                                : "text-muted-foreground/30"
+                            )}
+                          />
+                        ))}
                       </div>
-                      <div>
-                        <p className="font-semibold text-foreground">{review.name}</p>
-                        <p className="text-xs text-muted-foreground">{review.role}</p>
+                      <div className="mt-5 flex items-center gap-3">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-green text-sm font-semibold text-white">
+                          {review.name
+                            .split(" ")
+                            .map((n) => n[0])
+                            .join("")
+                            .slice(0, 2)
+                            .toUpperCase()}
+                        </div>
+                        <div>
+                          <p className="font-semibold text-foreground">{review.name}</p>
+                          {review.role && (
+                            <p className="text-xs text-muted-foreground">{review.role}</p>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
 
-            {/* See more reviews CTA */}
+            {/* In-app reviews CTA */}
             <div className="mt-10 flex flex-col items-center gap-3">
-              <a
-                href={GOOGLE_MAPS_LISTING}
-                target="_blank"
-                rel="noopener noreferrer"
+              <Link
+                to="/reviews"
                 className="inline-flex items-center gap-2.5 rounded-full border border-brand-green/30 bg-white px-6 py-3 text-sm font-semibold text-brand-green shadow-sm transition-colors hover:bg-brand-green-light"
               >
                 <div className="flex items-center gap-0.5">
@@ -621,17 +636,15 @@ function Index() {
                     <Star key={i} className="h-3.5 w-3.5 fill-brand-gold text-brand-gold" />
                   ))}
                 </div>
-                See all reviews on Google
+                {reviews.length > 3 ? "Read all reviews" : "See all reviews"}
                 <ArrowUpRight className="h-4 w-4" />
-              </a>
-              <a
-                href={GOOGLE_MAPS_WRITE_REVIEW}
-                target="_blank"
-                rel="noopener noreferrer"
+              </Link>
+              <Link
+                to="/reviews"
                 className="text-xs text-muted-foreground underline-offset-2 hover:text-brand-green hover:underline transition-colors"
               >
                 Happy with us? Leave a review →
-              </a>
+              </Link>
             </div>
           </div>
         </section>
@@ -867,16 +880,14 @@ function Index() {
         </div>
       </footer>
 
-      {/* Floating Google review badge — desktop only (mobile has smaller screen) */}
-      <a
-        href={GOOGLE_MAPS_WRITE_REVIEW}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label="Leave a review on Google Maps"
+      {/* Floating review badge — desktop only (mobile has smaller screen) */}
+      <Link
+        to="/reviews"
+        aria-label="Leave a review"
         className="fixed bottom-6 right-6 z-40 hidden md:flex items-center gap-2.5 rounded-2xl border border-border bg-white px-4 py-3 shadow-lg transition-all hover:scale-105 hover:shadow-xl"
       >
         <div className="flex flex-col items-center leading-none">
-          <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Google</span>
+          <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Reviews</span>
           <div className="mt-0.5 flex items-center gap-0.5">
             {Array.from({ length: 5 }).map((_, i) => (
               <Star key={i} className="h-3 w-3 fill-brand-gold text-brand-gold" />
@@ -885,7 +896,7 @@ function Index() {
         </div>
         <div className="h-8 w-px bg-border" />
         <span className="text-xs font-semibold text-foreground">Rate us</span>
-      </a>
+      </Link>
     </div>
   );
 }
@@ -1105,6 +1116,186 @@ function generatePowerGuide(
   }
 
   return { essential, solarPeak, flexible, batteryHours, warnings };
+}
+// --------------------------------------------
+
+function ProjectGallery() {
+  const N = GALLERY_IMAGES.length;
+  const stageRef = useRef<HTMLDivElement>(null);
+  // Continuous float: which image index is currently at the front of the oval.
+  const posRef = useRef(0);
+  // Indices-per-second. Positive = rotate forward (to the right). Base auto-spin.
+  const AUTO_SPEED = 0.35;
+  const velocityRef = useRef(AUTO_SPEED);
+  const pausedRef = useRef(false);
+  const rafRef = useRef<number | null>(null);
+  const [stageWidth, setStageWidth] = useState(1000);
+  // Dummy counter used only to force a re-render each animation frame.
+  const [, setTick] = useState(0);
+
+  // Track the stage width so the oval radius stays responsive.
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    const measure = () => setStageWidth(el.clientWidth);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  // Animation loop: advance the front position over time, then re-render.
+  useEffect(() => {
+    const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let last = performance.now();
+    const step = (now: number) => {
+      const dt = Math.min((now - last) / 1000, 0.05);
+      last = now;
+      if (!pausedRef.current && !prefersReduced) {
+        posRef.current += velocityRef.current * dt;
+        // Keep the front position wrapped into [0, N).
+        posRef.current = ((posRef.current % N) + N) % N;
+      }
+      setTick((t) => (t + 1) % 1000000);
+      rafRef.current = requestAnimationFrame(step);
+    };
+    rafRef.current = requestAnimationFrame(step);
+    return () => {
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    };
+  }, [N]);
+
+  // Mouse near an edge => spin that way (far right = forward, far left = back).
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width; // 0 (left) .. 1 (right)
+    const edge = 0.28; // sensitivity zone on each side
+    if (x > 1 - edge) {
+      const intensity = (x - (1 - edge)) / edge; // 0..1
+      velocityRef.current = AUTO_SPEED + intensity * 3.5;
+    } else if (x < edge) {
+      const intensity = (edge - x) / edge; // 0..1
+      velocityRef.current = -(AUTO_SPEED + intensity * 3.5);
+    } else {
+      velocityRef.current = AUTO_SPEED; // center: gentle forward drift
+    }
+  };
+
+  const handleMouseLeave = () => {
+    pausedRef.current = false;
+    velocityRef.current = AUTO_SPEED;
+  };
+
+  // Oval geometry.
+  const radiusX = Math.min(stageWidth * 0.34, 360); // horizontal spread
+  const radiusY = 46; // vertical dip => gives the oval/elliptical arc
+  const SPREAD = 0.62; // radians between neighbouring slides
+
+  return (
+    <section className="relative overflow-hidden bg-brand-green py-20 text-white sm:py-28">
+      <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-3xl text-center">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3.5 py-1 text-xs font-semibold uppercase tracking-wide text-white">
+            <Sun className="h-3.5 w-3.5" />
+            Our Work
+          </span>
+          <h2 className="mt-3 text-3xl font-bold tracking-tight text-white sm:text-4xl">
+            Real installations, real power
+          </h2>
+          <p className="mt-4 text-lg text-white/80">
+            A look at systems we've designed and installed across homes and businesses.
+          </p>
+          <p className="mt-2 text-xs font-medium text-white/60">
+            Hover the right edge to glide forward · the left edge to go back
+          </p>
+        </div>
+      </div>
+
+      {/* Oval coverflow — one featured image, the rest curved back & dimmed */}
+      <div
+        className="group/glass relative mx-auto mt-10 max-w-6xl px-4 sm:px-6 lg:px-8"
+        onMouseMove={handleMouseMove}
+        onMouseLeave={handleMouseLeave}
+      >
+        {/* directional edge cues */}
+        <div className="pointer-events-none absolute left-4 top-1/2 z-[60] -translate-y-1/2 opacity-0 transition-opacity duration-300 group-hover/glass:opacity-100">
+          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-white/70 text-brand-green shadow-md backdrop-blur">
+            <ChevronRight className="h-5 w-5 rotate-180" />
+          </div>
+        </div>
+        <div className="pointer-events-none absolute right-4 top-1/2 z-[60] -translate-y-1/2 opacity-0 transition-opacity duration-300 group-hover/glass:opacity-100">
+          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-white/70 text-brand-green shadow-md backdrop-blur">
+            <ChevronRight className="h-5 w-5" />
+          </div>
+        </div>
+
+        <div
+          ref={stageRef}
+          className="relative h-[380px] sm:h-[460px]"
+          style={{ perspective: "1400px" }}
+        >
+          {GALLERY_IMAGES.map((img, i) => {
+            // Shortest signed distance from this slide to the current front.
+            let offset = i - posRef.current;
+            if (offset > N / 2) offset -= N;
+            if (offset < -N / 2) offset += N;
+
+            const abs = Math.abs(offset);
+            const angle = offset * SPREAD;
+            const translateX = Math.sin(angle) * radiusX;
+            const translateY = (1 - Math.cos(angle)) * radiusY; // oval arc
+            const scale = Math.max(0.52, 1 - abs * 0.2);
+            const rotateY = Math.max(-55, Math.min(55, -offset * 22));
+            const opacity = abs > 3.2 ? 0 : Math.max(0.18, 1 - abs * 0.3);
+            const blur = Math.min(5, abs * 1.6);
+            const zIndex = 50 - Math.round(abs * 10);
+            const isFront = abs < 0.55;
+
+            return (
+              <figure
+                key={i}
+                onMouseEnter={() => isFront && (pausedRef.current = true)}
+                onMouseLeave={() => (pausedRef.current = false)}
+                className="group/card absolute left-1/2 top-1/2 aspect-[4/5] w-52 cursor-pointer overflow-hidden rounded-2xl border border-white/50 bg-white/40 shadow-lg backdrop-blur-md will-change-transform sm:w-64"
+                style={{
+                  transform: `translate(-50%, -50%) translateX(${translateX}px) translateY(${translateY}px) scale(${scale}) rotateY(${rotateY}deg)`,
+                  opacity,
+                  filter: blur > 0.3 ? `blur(${blur}px)` : undefined,
+                  zIndex,
+                  pointerEvents: isFront ? "auto" : "none",
+                  transition: "filter 300ms ease-out, opacity 300ms ease-out",
+                }}
+              >
+                <img
+                  src={img.src}
+                  alt={img.caption}
+                  loading="lazy"
+                  draggable={false}
+                  className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover/card:scale-110"
+                />
+                {/* dim veil on non-featured slides */}
+                <div
+                  className="pointer-events-none absolute inset-0 bg-brand-blue/40 transition-opacity duration-500"
+                  style={{ opacity: isFront ? 0 : Math.min(0.55, abs * 0.22) }}
+                />
+                {/* shine sweep micro-interaction (featured only) */}
+                <div className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/40 to-transparent transition-transform duration-700 ease-out group-hover/card:translate-x-full" />
+                {/* caption — shown on the featured image */}
+                <figcaption
+                  className="absolute inset-x-0 bottom-0 flex justify-center bg-gradient-to-t from-black/70 via-black/20 to-transparent px-5 pb-5 pt-8 transition-opacity duration-500"
+                  style={{ opacity: isFront ? 1 : 0 }}
+                >
+                  <span className="text-center text-sm font-semibold text-white drop-shadow">
+                    {img.caption}
+                  </span>
+                </figcaption>
+              </figure>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
 }
 // --------------------------------------------
 

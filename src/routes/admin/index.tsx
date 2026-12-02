@@ -7,7 +7,7 @@ import {
   XAxis, YAxis, CartesianGrid, Tooltip, Legend,
   ResponsiveContainer,
 } from "recharts";
-import { Shield, LogOut, Settings, Save, Plus, Trash2, Eye, EyeOff, RefreshCw, Users, Clock, MessageSquare, ExternalLink, MonitorSmartphone, Smartphone, Star } from "lucide-react";
+import { Shield, LogOut, Settings, Save, Plus, Trash2, Eye, EyeOff, RefreshCw, Users, Clock, MessageSquare, MonitorSmartphone, Smartphone, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -20,7 +20,10 @@ import {
   getAdminSolarConfig,
   updateSolarConfig,
   getActivityData,
+  getAdminReviews,
+  deleteReview,
   type ActivityData,
+  type Review,
 } from "@/lib/admin-server";
 import type { SolarConfig, HybridInverter, LithiumBattery } from "@/lib/solar-config";
 
@@ -46,7 +49,7 @@ function formatRelative(iso: string): string {
 }
 
 type Step = "login" | "otp" | "dashboard";
-type TabId = "activity" | "formula" | "tiers" | "inverters" | "batteries";
+type TabId = "activity" | "reviews" | "formula" | "tiers" | "inverters" | "batteries";
 
 function AdminPage() {
   const navigate = useNavigate();
@@ -61,6 +64,9 @@ function AdminPage() {
   const [showPass, setShowPass] = useState(false);
   const [activity, setActivity] = useState<ActivityData | null>(null);
   const [activityLoading, setActivityLoading] = useState(false);
+  const [reviews, setReviews] = useState<Review[] | null>(null);
+  const [reviewsLoading, setReviewsLoading] = useState(false);
+  const [deletingId, setDeletingId] = useState("");
 
   // Login form
   const [username, setUsername] = useState("");
@@ -78,6 +84,7 @@ function AdminPage() {
         setStep("dashboard");
         loadConfig(saved);
         loadActivity(saved);
+        loadReviews(saved);
       } else {
         sessionStorage.removeItem("cels_admin_token");
       }
@@ -96,6 +103,25 @@ function AdminPage() {
       setActivity(data);
     } catch { /* ignore */ }
     finally { setActivityLoading(false); }
+  }
+
+  async function loadReviews(t: string) {
+    setReviewsLoading(true);
+    try {
+      const data = await getAdminReviews({ data: { token: t } });
+      setReviews(data);
+    } catch { /* ignore */ }
+    finally { setReviewsLoading(false); }
+  }
+
+  async function handleDeleteReview(id: string) {
+    if (!window.confirm("Delete this review? It will be permanently removed from the site and the admin panel.")) return;
+    setDeletingId(id);
+    try {
+      await deleteReview({ data: { token, id } });
+      setReviews((prev) => (prev ? prev.filter((r) => r.id !== id) : prev));
+    } catch { /* ignore */ }
+    finally { setDeletingId(""); }
   }
 
   async function handleLogin(e: React.FormEvent) {
@@ -124,6 +150,7 @@ function AdminPage() {
       setStep("dashboard");
       loadConfig(t);
       loadActivity(t);
+      loadReviews(t);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "OTP verification failed");
     } finally {
@@ -263,6 +290,7 @@ function AdminPage() {
 
   const tabs: { id: TabId; label: string }[] = [
     { id: "activity", label: "Activity" },
+    { id: "reviews", label: "Reviews" },
     { id: "formula", label: "Formula" },
     { id: "tiers", label: "Tiers" },
     { id: "inverters", label: "Inverters" },
@@ -316,21 +344,26 @@ function AdminPage() {
         </div>
 
         {/* Tabs */}
-        <div className="mb-6 flex gap-1 rounded-xl border border-border/60 bg-muted/40 p-1">
-          {tabs.map((t) => (
-            <button
-              key={t.id}
-              onClick={() => setActiveTab(t.id)}
-              className={cn(
-                "flex-1 rounded-lg px-4 py-2 text-sm font-medium transition-colors",
-                activeTab === t.id
-                  ? "bg-white shadow-sm text-foreground"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              {t.label}
-            </button>
-          ))}
+        <div className="relative mb-6">
+          <div className="no-scrollbar flex gap-1 overflow-x-auto rounded-xl border border-border/60 bg-muted/40 p-1">
+            {tabs.map((t) => (
+              <button
+                key={t.id}
+                onClick={() => setActiveTab(t.id)}
+                className={cn(
+                  "shrink-0 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-medium transition-colors",
+                  activeTab === t.id
+                    ? "bg-white shadow-sm text-foreground"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+          {/* edge-fade hints that there's more to scroll */}
+          <div className="pointer-events-none absolute inset-y-1 left-1 w-6 rounded-l-lg bg-gradient-to-r from-muted to-transparent" />
+          <div className="pointer-events-none absolute inset-y-1 right-1 w-6 rounded-r-lg bg-gradient-to-l from-muted to-transparent" />
         </div>
 
         {/* Activity tab */}
@@ -555,35 +588,83 @@ function AdminPage() {
               </Card>
             </div>
 
-            {/* Google Reviews */}
-            <Card className="border-border/60">
-              <CardHeader className="pb-3">
-                <CardTitle className="text-base flex items-center gap-2">
-                  <Star className="h-4 w-4 text-brand-gold" />
-                  Google Reviews
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
+          </div>
+        )}
+
+        {/* Reviews tab */}
+        {activeTab === "reviews" && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-lg font-semibold">Customer Reviews</h2>
                 <p className="text-sm text-muted-foreground">
-                  Live review data requires a Google Places API key. For now, view reviews directly on Google Maps.
+                  Submitted by customers on the public reviews page. Deleting removes a review
+                  from the site permanently.
                 </p>
-                <div className="flex flex-wrap gap-2">
-                  <a href="https://maps.app.goo.gl/bGCFpnN2fzTSeDKz7" target="_blank" rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-brand-green/30 bg-brand-green-light px-4 py-2 text-sm font-medium text-brand-green hover:bg-brand-green/10 transition-colors">
-                    <ExternalLink className="h-4 w-4" />
-                    View all reviews
-                  </a>
-                  <a href="https://maps.app.goo.gl/bGCFpnN2fzTSeDKz7" target="_blank" rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-border px-4 py-2 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
-                    <ExternalLink className="h-4 w-4" />
-                    Leave a review
-                  </a>
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  To enable live review counts and snippets, add <code className="rounded bg-muted px-1 py-0.5">GOOGLE_PLACES_API_KEY</code> and <code className="rounded bg-muted px-1 py-0.5">GOOGLE_PLACE_ID</code> to your .env file.
-                </p>
-              </CardContent>
-            </Card>
+              </div>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => loadReviews(token)}
+                className="gap-1.5"
+                disabled={reviewsLoading}
+              >
+                <RefreshCw className={cn("h-4 w-4", reviewsLoading && "animate-spin")} />
+                Refresh
+              </Button>
+            </div>
+
+            {reviewsLoading && reviews === null ? (
+              <p className="text-sm text-muted-foreground">Loading reviews…</p>
+            ) : !reviews || reviews.length === 0 ? (
+              <Card className="border-border/60">
+                <CardContent className="py-10 text-center text-sm text-muted-foreground">
+                  No reviews yet.
+                </CardContent>
+              </Card>
+            ) : (
+              reviews.map((review) => (
+                <Card key={review.id} className="border-border/60">
+                  <CardContent className="p-5">
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-semibold text-foreground">{review.name}</span>
+                          {review.role && (
+                            <span className="text-xs text-muted-foreground">· {review.role}</span>
+                          )}
+                        </div>
+                        <div className="mt-1 flex items-center gap-1">
+                          {Array.from({ length: 5 }).map((_, i) => (
+                            <Star
+                              key={i}
+                              className={cn(
+                                "h-3.5 w-3.5",
+                                i < review.rating ? "fill-brand-gold text-brand-gold" : "text-muted-foreground/30"
+                              )}
+                            />
+                          ))}
+                          <span className="ml-2 text-xs text-muted-foreground">
+                            {new Date(review.createdAt).toLocaleDateString()}
+                          </span>
+                        </div>
+                        <p className="mt-3 text-sm text-foreground">{review.text}</p>
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleDeleteReview(review.id)}
+                        disabled={deletingId === review.id}
+                        className="shrink-0 gap-1.5 text-destructive hover:text-destructive"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                        {deletingId === review.id ? "Deleting…" : "Delete"}
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))
+            )}
           </div>
         )}
 

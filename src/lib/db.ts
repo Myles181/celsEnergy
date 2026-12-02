@@ -95,6 +95,21 @@ export async function initDb() {
       created_at TIMESTAMPTZ DEFAULT NOW()
     )
   `;
+
+  // Customer reviews. Deletes are soft: status flips to 'deleted' and such rows
+  // are never returned to the public site or the admin UI — only visible to
+  // someone querying the database directly.
+  await sql`
+    CREATE TABLE IF NOT EXISTS reviews (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      role TEXT,
+      rating INTEGER NOT NULL,
+      text TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'published',
+      created_at TIMESTAMPTZ DEFAULT NOW()
+    )
+  `;
 }
 
 export { getDb };
