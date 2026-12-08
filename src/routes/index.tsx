@@ -39,6 +39,14 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselPrevious,
+  CarouselNext,
+  type CarouselApi,
+} from "@/components/ui/carousel";
 import { cn } from "@/lib/utils";
 
 import logoImage from "@/assets/cels-logo.jpg";
@@ -1121,76 +1129,20 @@ function generatePowerGuide(
 // --------------------------------------------
 
 function ProjectGallery() {
-  const N = GALLERY_IMAGES.length;
-  const stageRef = useRef<HTMLDivElement>(null);
-  // Continuous float: which image index is currently at the front of the oval.
-  const posRef = useRef(0);
-  // Indices-per-second. Positive = rotate forward (to the right). Base auto-spin.
-  const AUTO_SPEED = 0.35;
-  const velocityRef = useRef(AUTO_SPEED);
-  const pausedRef = useRef(false);
-  const rafRef = useRef<number | null>(null);
-  const [stageWidth, setStageWidth] = useState(1000);
-  // Dummy counter used only to force a re-render each animation frame.
-  const [, setTick] = useState(0);
+  const [api, setApi] = useState<CarouselApi>();
+  const [current, setCurrent] = useState(0);
+  const [count, setCount] = useState(0);
 
-  // Track the stage width so the oval radius stays responsive.
   useEffect(() => {
-    const el = stageRef.current;
-    if (!el) return;
-    const measure = () => setStageWidth(el.clientWidth);
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-
-  // Animation loop: advance the front position over time, then re-render.
-  useEffect(() => {
-    const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let last = performance.now();
-    const step = (now: number) => {
-      const dt = Math.min((now - last) / 1000, 0.05);
-      last = now;
-      if (!pausedRef.current && !prefersReduced) {
-        posRef.current += velocityRef.current * dt;
-        // Keep the front position wrapped into [0, N).
-        posRef.current = ((posRef.current % N) + N) % N;
-      }
-      setTick((t) => (t + 1) % 1000000);
-      rafRef.current = requestAnimationFrame(step);
-    };
-    rafRef.current = requestAnimationFrame(step);
+    if (!api) return;
+    setCount(api.scrollSnapList().length);
+    setCurrent(api.selectedScrollSnap());
+    const onSelect = () => setCurrent(api.selectedScrollSnap());
+    api.on("select", onSelect);
     return () => {
-      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      api.off("select", onSelect);
     };
-  }, [N]);
-
-  // Mouse near an edge => spin that way (far right = forward, far left = back).
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = (e.clientX - rect.left) / rect.width; // 0 (left) .. 1 (right)
-    const edge = 0.28; // sensitivity zone on each side
-    if (x > 1 - edge) {
-      const intensity = (x - (1 - edge)) / edge; // 0..1
-      velocityRef.current = AUTO_SPEED + intensity * 3.5;
-    } else if (x < edge) {
-      const intensity = (edge - x) / edge; // 0..1
-      velocityRef.current = -(AUTO_SPEED + intensity * 3.5);
-    } else {
-      velocityRef.current = AUTO_SPEED; // center: gentle forward drift
-    }
-  };
-
-  const handleMouseLeave = () => {
-    pausedRef.current = false;
-    velocityRef.current = AUTO_SPEED;
-  };
-
-  // Oval geometry.
-  const radiusX = Math.min(stageWidth * 0.34, 360); // horizontal spread
-  const radiusY = 46; // vertical dip => gives the oval/elliptical arc
-  const SPREAD = 0.62; // radians between neighbouring slides
+  }, [api]);
 
   return (
     <section className="relative overflow-hidden bg-brand-green py-20 text-white sm:py-28">
@@ -1206,93 +1158,47 @@ function ProjectGallery() {
           <p className="mt-4 text-lg text-white/80">
             A look at systems we've designed and installed across homes and businesses.
           </p>
-          <p className="mt-2 text-xs font-medium text-white/60">
-            Hover the right edge to glide forward · the left edge to go back
-          </p>
-        </div>
-      </div>
-
-      {/* Oval coverflow — one featured image, the rest curved back & dimmed */}
-      <div
-        className="group/glass relative mx-auto mt-10 max-w-6xl px-4 sm:px-6 lg:px-8"
-        onMouseMove={handleMouseMove}
-        onMouseLeave={handleMouseLeave}
-      >
-        {/* directional edge cues */}
-        <div className="pointer-events-none absolute left-4 top-1/2 z-[60] -translate-y-1/2 opacity-0 transition-opacity duration-300 group-hover/glass:opacity-100">
-          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-white/70 text-brand-green shadow-md backdrop-blur">
-            <ChevronRight className="h-5 w-5 rotate-180" />
-          </div>
-        </div>
-        <div className="pointer-events-none absolute right-4 top-1/2 z-[60] -translate-y-1/2 opacity-0 transition-opacity duration-300 group-hover/glass:opacity-100">
-          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-white/70 text-brand-green shadow-md backdrop-blur">
-            <ChevronRight className="h-5 w-5" />
-          </div>
         </div>
 
-        <div
-          ref={stageRef}
-          className="relative h-[380px] sm:h-[460px]"
-          style={{ perspective: "1400px" }}
-        >
-          {GALLERY_IMAGES.map((img, i) => {
-            // Shortest signed distance from this slide to the current front.
-            let offset = i - posRef.current;
-            if (offset > N / 2) offset -= N;
-            if (offset < -N / 2) offset += N;
+        <div className="mx-auto mt-12 max-w-3xl">
+          <Carousel setApi={setApi} opts={{ loop: true, align: "center" }} className="w-full">
+            <CarouselContent>
+              {GALLERY_IMAGES.map((img, i) => (
+                <CarouselItem key={i}>
+                  <figure className="relative overflow-hidden rounded-2xl border border-white/20 bg-white/5 shadow-xl">
+                    <img
+                      src={img.src}
+                      alt={img.caption}
+                      className="aspect-[4/3] w-full object-cover"
+                      draggable={false}
+                    />
+                    <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent px-5 pb-4 pt-10">
+                      <span className="text-sm font-semibold text-white drop-shadow">
+                        {img.caption}
+                      </span>
+                    </figcaption>
+                  </figure>
+                </CarouselItem>
+              ))}
+            </CarouselContent>
+            <CarouselPrevious className="left-3 h-10 w-10 border-none bg-white/90 text-brand-green hover:bg-white" />
+            <CarouselNext className="right-3 h-10 w-10 border-none bg-white/90 text-brand-green hover:bg-white" />
+          </Carousel>
 
-            const abs = Math.abs(offset);
-            const angle = offset * SPREAD;
-            const translateX = Math.sin(angle) * radiusX;
-            const translateY = (1 - Math.cos(angle)) * radiusY; // oval arc
-            const scale = Math.max(0.52, 1 - abs * 0.2);
-            const rotateY = Math.max(-55, Math.min(55, -offset * 22));
-            const opacity = abs > 3.2 ? 0 : Math.max(0.18, 1 - abs * 0.3);
-            const blur = Math.min(5, abs * 1.6);
-            const zIndex = 50 - Math.round(abs * 10);
-            const isFront = abs < 0.55;
-
-            return (
-              <figure
+          {/* dots */}
+          <div className="mt-6 flex items-center justify-center gap-2">
+            {Array.from({ length: count }).map((_, i) => (
+              <button
                 key={i}
-                onMouseEnter={() => isFront && (pausedRef.current = true)}
-                onMouseLeave={() => (pausedRef.current = false)}
-                className="group/card absolute left-1/2 top-1/2 aspect-[4/5] w-52 cursor-pointer overflow-hidden rounded-2xl border border-white/50 bg-white/40 shadow-lg backdrop-blur-md will-change-transform sm:w-64"
-                style={{
-                  transform: `translate(-50%, -50%) translateX(${translateX}px) translateY(${translateY}px) scale(${scale}) rotateY(${rotateY}deg)`,
-                  opacity,
-                  filter: blur > 0.3 ? `blur(${blur}px)` : undefined,
-                  zIndex,
-                  pointerEvents: isFront ? "auto" : "none",
-                  transition: "filter 300ms ease-out, opacity 300ms ease-out",
-                }}
-              >
-                <img
-                  src={img.src}
-                  alt={img.caption}
-                  loading="lazy"
-                  draggable={false}
-                  className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover/card:scale-110"
-                />
-                {/* dim veil on non-featured slides */}
-                <div
-                  className="pointer-events-none absolute inset-0 bg-brand-blue/40 transition-opacity duration-500"
-                  style={{ opacity: isFront ? 0 : Math.min(0.55, abs * 0.22) }}
-                />
-                {/* shine sweep micro-interaction (featured only) */}
-                <div className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/40 to-transparent transition-transform duration-700 ease-out group-hover/card:translate-x-full" />
-                {/* caption — shown on the featured image */}
-                <figcaption
-                  className="absolute inset-x-0 bottom-0 flex justify-center bg-gradient-to-t from-black/70 via-black/20 to-transparent px-5 pb-5 pt-8 transition-opacity duration-500"
-                  style={{ opacity: isFront ? 1 : 0 }}
-                >
-                  <span className="text-center text-sm font-semibold text-white drop-shadow">
-                    {img.caption}
-                  </span>
-                </figcaption>
-              </figure>
-            );
-          })}
+                onClick={() => api?.scrollTo(i)}
+                aria-label={`Go to slide ${i + 1}`}
+                className={cn(
+                  "h-2 rounded-full transition-all",
+                  i === current ? "w-6 bg-white" : "w-2 bg-white/40 hover:bg-white/70"
+                )}
+              />
+            ))}
+          </div>
         </div>
       </div>
     </section>
