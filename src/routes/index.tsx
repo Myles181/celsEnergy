@@ -97,6 +97,7 @@ const navLinks = [
   { label: "Packages", href: "#packages" },
   { label: "Reviews", href: "#reviews" },
   { label: "About", href: "#about" },
+  { label: "FAQ", href: "/faq" },
   { label: "Quote", href: "#quote" },
 ];
 
