@@ -10,6 +10,7 @@ import {
   AccordionContent,
 } from "@/components/ui/accordion";
 import { getFaqs } from "@/lib/admin-server";
+import { Reveal } from "@/components/reveal";
 
 import logoImage from "@/assets/cels-logo.jpg";
 
@@ -53,7 +54,7 @@ function FaqPage() {
       </header>
 
       <main className="mx-auto max-w-3xl px-4 py-12 sm:px-6 sm:py-16">
-        <div className="text-center">
+        <Reveal className="text-center">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-green-light px-3.5 py-1 text-xs font-semibold uppercase tracking-wide text-brand-green">
             <HelpCircle className="h-3.5 w-3.5" />
             Help Center
@@ -64,7 +65,7 @@ function FaqPage() {
           <p className="mt-4 text-lg text-muted-foreground">
             Everything you need to know about going solar with CELS Energy. Can't find your answer? Reach out and we'll help.
           </p>
-        </div>
+        </Reveal>
 
         {isLoading ? (
           <div className="mt-10 flex items-center justify-center gap-2 text-muted-foreground">
@@ -91,7 +92,7 @@ function FaqPage() {
         )}
 
         {/* CTA */}
-        <div className="mt-14 rounded-2xl border border-border/60 bg-brand-green-light/40 p-8 text-center">
+        <Reveal className="mt-14 rounded-2xl border border-border/60 bg-brand-green-light/40 p-8 text-center">
           <h2 className="text-xl font-bold text-foreground">Still have questions?</h2>
           <p className="mt-2 text-sm text-muted-foreground">
             Size your system in minutes or send us a message — we're happy to help you plan the right setup.
@@ -110,7 +111,7 @@ function FaqPage() {
               </Link>
             </Button>
           </div>
-        </div>
+        </Reveal>
       </main>
     </div>
   );

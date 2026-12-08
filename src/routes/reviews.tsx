@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { submitReview, getPublicReviews } from "@/lib/admin-server";
+import { Reveal } from "@/components/reveal";
 
 import logoImage from "@/assets/cels-logo.jpg";
 
@@ -109,7 +110,7 @@ function ReviewsPage() {
       </header>
 
       <main className="mx-auto max-w-5xl px-4 py-12 sm:px-6 sm:py-16">
-        <div className="mx-auto max-w-2xl text-center">
+        <Reveal className="mx-auto max-w-2xl text-center">
           <span className="text-sm font-semibold uppercase tracking-wide text-brand-green">
             Customer Reviews
           </span>
@@ -119,10 +120,10 @@ function ReviewsPage() {
           <p className="mt-4 text-lg text-muted-foreground">
             Real experiences from homes and businesses powered by CELS Energy — and a place to share yours.
           </p>
-        </div>
+        </Reveal>
 
         {/* Submission form */}
-        <div className="mx-auto mt-12 max-w-2xl">
+        <Reveal className="mx-auto mt-12 max-w-2xl">
           <Card className="border-border/60 bg-white">
             <CardContent className="p-6 sm:p-8">
               {done ? (
@@ -231,7 +232,7 @@ function ReviewsPage() {
               )}
             </CardContent>
           </Card>
-        </div>
+        </Reveal>
 
         {/* Reviews list */}
         <div className="mx-auto mt-16 max-w-3xl">
@@ -250,8 +251,9 @@ function ReviewsPage() {
             </p>
           ) : (
             <div className="mt-6 space-y-4">
-              {reviews.map((review) => (
-                <Card key={review.id} className="border-border/60 bg-white">
+              {reviews.map((review, i) => (
+                <Reveal key={review.id} delay={Math.min(i, 6) * 80}>
+                <Card className="border-border/60 bg-white">
                   <CardContent className="p-6">
                     <div className="flex items-start justify-between gap-4">
                       <div className="flex items-center gap-3">
@@ -293,6 +295,7 @@ function ReviewsPage() {
                     </div>
                   </CardContent>
                 </Card>
+                </Reveal>
               ))}
             </div>
           )}

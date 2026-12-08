@@ -47,6 +47,7 @@ import {
   CarouselNext,
   type CarouselApi,
 } from "@/components/ui/carousel";
+import { Reveal } from "@/components/reveal";
 import { cn } from "@/lib/utils";
 
 import logoImage from "@/assets/cels-logo.jpg";
@@ -330,11 +331,11 @@ function Index() {
                 { value: "10MW+", label: "Solar capacity deployed" },
                 { value: "24/7", label: "Support available" },
                 { value: "5+ years", label: "Serving Southwest Nigeria" },
-              ].map((stat) => (
-                <div key={stat.label} className="space-y-1">
+              ].map((stat, i) => (
+                <Reveal key={stat.label} delay={i * 90} className="space-y-1">
                   <p className="text-3xl font-bold text-brand-green">{stat.value}</p>
                   <p className="text-sm font-medium text-muted-foreground">{stat.label}</p>
-                </div>
+                </Reveal>
               ))}
             </div>
           </div>
@@ -343,7 +344,7 @@ function Index() {
         {/* Services */}
         <section id="services" className="py-20 sm:py-28">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="mx-auto max-w-3xl text-center">
+            <Reveal className="mx-auto max-w-3xl text-center">
               <span className="text-sm font-semibold uppercase tracking-wide text-brand-green">
                 What we do
               </span>
@@ -354,7 +355,7 @@ function Index() {
                 From home rooftops to commercial estates, we design, install, and maintain systems
                 that keep your power running.
               </p>
-            </div>
+            </Reveal>
 
             <div className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
               {[
@@ -383,28 +384,27 @@ function Index() {
                   title: "Solar Panels",
                   description: "High-efficiency panels built for local weather.",
                 },
-              ].map((service) => (
-                <Card
-                  key={service.title}
-                  className="group border-border/60 bg-white transition-all hover:shadow-lg"
-                >
-                  <CardContent className="flex flex-col p-6">
-                    <div className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-brand-green-light text-brand-green transition-colors group-hover:bg-brand-green group-hover:text-white">
-                      <service.icon className="h-6 w-6" />
-                    </div>
-                    <h3 className="mt-5 text-lg font-semibold text-foreground">{service.title}</h3>
-                    <p className="mt-2 flex-grow text-sm text-muted-foreground">
-                      {service.description}
-                    </p>
-                    <a
-                      href="#quote"
-                      className="mt-4 inline-flex items-center text-sm font-semibold text-brand-green hover:underline min-h-[44px]"
-                    >
-                      See Details
-                      <ChevronRight className="ml-1 h-4 w-4" />
-                    </a>
-                  </CardContent>
-                </Card>
+              ].map((service, i) => (
+                <Reveal key={service.title} delay={i * 90} className="h-full">
+                  <Card className="group h-full border-border/60 bg-white transition-all hover:shadow-lg">
+                    <CardContent className="flex h-full flex-col p-6">
+                      <div className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-brand-green-light text-brand-green transition-colors group-hover:bg-brand-green group-hover:text-white">
+                        <service.icon className="h-6 w-6" />
+                      </div>
+                      <h3 className="mt-5 text-lg font-semibold text-foreground">{service.title}</h3>
+                      <p className="mt-2 flex-grow text-sm text-muted-foreground">
+                        {service.description}
+                      </p>
+                      <a
+                        href="#quote"
+                        className="mt-4 inline-flex items-center text-sm font-semibold text-brand-green hover:underline min-h-[44px]"
+                      >
+                        See Details
+                        <ChevronRight className="ml-1 h-4 w-4" />
+                      </a>
+                    </CardContent>
+                  </Card>
+                </Reveal>
               ))}
             </div>
           </div>
@@ -416,7 +416,7 @@ function Index() {
         {/* Solar Load Calculator Section */}
         <section id="calculator" className="bg-gradient-to-b from-white to-brand-green-light/20 py-20 sm:py-28 border-t border-border/40">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="mx-auto max-w-3xl text-center">
+            <Reveal className="mx-auto max-w-3xl text-center">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-green-light px-3.5 py-1 text-xs font-semibold uppercase tracking-wide text-brand-green">
                 <Calculator className="h-3.5 w-3.5" />
                 Interactive Estimator
@@ -430,7 +430,7 @@ function Index() {
               <p className="mt-2 text-sm text-muted-foreground/80">
                 Unlike basic inverters that overload and shutdown, a properly sized hybrid system handles your real load — day and night.
               </p>
-            </div>
+            </Reveal>
 
             {/* 3-step visual guide */}
             <div className="mx-auto mt-10 flex max-w-sm items-center justify-center sm:max-w-md">
@@ -456,7 +456,7 @@ function Index() {
         {/* Packages */}
         <section id="packages" className="bg-brand-green-light/30 py-20 sm:py-28">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="mx-auto max-w-3xl text-center">
+            <Reveal className="mx-auto max-w-3xl text-center">
               <span className="text-sm font-semibold uppercase tracking-wide text-brand-green">
                 Choose your plan
               </span>
@@ -467,7 +467,7 @@ function Index() {
                 Whether you need a small backup setup or a complete power upgrade, our packages are
                 designed to match your needs and budget.
               </p>
-            </div>
+            </Reveal>
 
             <div className="mt-14 grid gap-6 lg:grid-cols-3">
               {[
@@ -513,11 +513,11 @@ function Index() {
                   ],
                   popular: false,
                 },
-              ].map((pkg) => (
+              ].map((pkg, i) => (
+                <Reveal key={pkg.title} delay={i * 90} className="h-full">
                 <Card
-                  key={pkg.title}
                   className={cn(
-                    "group overflow-hidden border-border/60 bg-white transition-all hover:shadow-xl flex flex-col justify-between",
+                    "group h-full overflow-hidden border-border/60 bg-white transition-all hover:shadow-xl flex flex-col justify-between",
                     pkg.popular && "ring-2 ring-brand-green shadow-md",
                     quoteContext.package === pkg.title && "ring-2 ring-brand-gold"
                   )}
@@ -566,6 +566,7 @@ function Index() {
                     </Button>
                   </div>
                 </Card>
+                </Reveal>
               ))}
             </div>
           </div>
@@ -574,7 +575,7 @@ function Index() {
         {/* Testimonials */}
         <section id="reviews" className="py-20 sm:py-28">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="mx-auto max-w-3xl text-center">
+            <Reveal className="mx-auto max-w-3xl text-center">
               <span className="text-sm font-semibold uppercase tracking-wide text-brand-green">
                 Customer Reviews
               </span>
@@ -584,7 +585,7 @@ function Index() {
               <p className="mt-4 text-lg text-muted-foreground">
                 Real stories from homes and businesses across Nigeria that made the switch to solar.
               </p>
-            </div>
+            </Reveal>
 
             {reviews.length === 0 ? (
               <div className="mt-14 text-center">
@@ -594,8 +595,9 @@ function Index() {
               </div>
             ) : (
               <div className="mt-14 grid gap-6 md:grid-cols-3">
-                {reviews.slice(0, 3).map((review) => (
-                  <Card key={review.id} className="border-border/60 bg-white">
+                {reviews.slice(0, 3).map((review, i) => (
+                  <Reveal key={review.id} delay={i * 90} className="h-full">
+                  <Card className="h-full border-border/60 bg-white">
                     <CardContent className="p-6">
                       <Quote className="h-8 w-8 text-brand-gold" />
                       <p className="mt-4 text-foreground">{review.text}</p>
@@ -630,6 +632,7 @@ function Index() {
                       </div>
                     </CardContent>
                   </Card>
+                  </Reveal>
                 ))}
               </div>
             )}
@@ -662,7 +665,7 @@ function Index() {
         <section id="about" className="bg-brand-green-light/30 py-20 sm:py-28">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-20">
-              <div>
+              <Reveal from="left">
                 <span className="text-sm font-semibold uppercase tracking-wide text-brand-green">
                   Why CELS Energy
                 </span>
@@ -703,9 +706,9 @@ function Index() {
                     </div>
                   ))}
                 </div>
-              </div>
+              </Reveal>
 
-              <div className="relative">
+              <Reveal from="right" className="relative">
                 <div className="absolute inset-0 rounded-2xl bg-brand-green/5" />
                 <div className="relative space-y-4 rounded-2xl border border-border/60 bg-white p-6 shadow-xl sm:p-8">
                   <div className="flex items-center gap-3">
@@ -729,7 +732,7 @@ function Index() {
                     <span>Flexible payment plans available</span>
                   </div>
                 </div>
-              </div>
+              </Reveal>
             </div>
           </div>
         </section>
@@ -738,7 +741,7 @@ function Index() {
         <section id="quote" className="bg-brand-green py-20 text-white sm:py-28">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="grid gap-12 lg:grid-cols-2 lg:gap-16">
-              <div>
+              <Reveal from="left">
                 <span className="text-sm font-semibold uppercase tracking-wide text-brand-gold">
                   Start your solar journey
                 </span>
@@ -779,15 +782,15 @@ function Index() {
                     </div>
                   </div>
                 </div>
-              </div>
+              </Reveal>
 
-              <div className="rounded-2xl bg-white p-6 text-foreground shadow-2xl sm:p-8">
+              <Reveal from="right" className="rounded-2xl bg-white p-6 text-foreground shadow-2xl sm:p-8">
                 <h3 className="text-xl font-semibold">Request a free quote</h3>
                 <p className="mt-1 text-sm text-muted-foreground">
                   Fill in your details and we'll send your full estimate directly to CELS Energy on WhatsApp.
                 </p>
                 <QuoteForm quoteContext={quoteContext} />
-              </div>
+              </Reveal>
             </div>
           </div>
         </section>
@@ -1147,7 +1150,7 @@ function ProjectGallery() {
   return (
     <section className="relative overflow-hidden bg-brand-green py-20 text-white sm:py-28">
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-3xl text-center">
+        <Reveal className="mx-auto max-w-3xl text-center">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3.5 py-1 text-xs font-semibold uppercase tracking-wide text-white">
             <Sun className="h-3.5 w-3.5" />
             Our Work
@@ -1158,7 +1161,7 @@ function ProjectGallery() {
           <p className="mt-4 text-lg text-white/80">
             A look at systems we've designed and installed across homes and businesses.
           </p>
-        </div>
+        </Reveal>
 
         <div className="mx-auto mt-12 max-w-3xl">
           <Carousel setApi={setApi} opts={{ loop: true, align: "center" }} className="w-full">
