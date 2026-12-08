@@ -22,8 +22,12 @@ import {
   getActivityData,
   getAdminReviews,
   deleteReview,
+  getFaqs,
+  addFaq,
+  deleteFaq,
   type ActivityData,
   type Review,
+  type Faq,
 } from "@/lib/admin-server";
 import type { SolarConfig, HybridInverter, LithiumBattery } from "@/lib/solar-config";
 
@@ -49,7 +53,7 @@ function formatRelative(iso: string): string {
 }
 
 type Step = "login" | "otp" | "dashboard";
-type TabId = "activity" | "reviews" | "formula" | "tiers" | "inverters" | "batteries";
+type TabId = "activity" | "reviews" | "faqs" | "formula" | "tiers" | "inverters" | "batteries";
 
 function AdminPage() {
   const navigate = useNavigate();
@@ -67,6 +71,12 @@ function AdminPage() {
   const [reviews, setReviews] = useState<Review[] | null>(null);
   const [reviewsLoading, setReviewsLoading] = useState(false);
   const [deletingId, setDeletingId] = useState("");
+  const [faqs, setFaqs] = useState<Faq[] | null>(null);
+  const [faqsLoading, setFaqsLoading] = useState(false);
+  const [newQuestion, setNewQuestion] = useState("");
+  const [newAnswer, setNewAnswer] = useState("");
+  const [addingFaq, setAddingFaq] = useState(false);
+  const [deletingFaqId, setDeletingFaqId] = useState("");
 
   // Login form
   const [username, setUsername] = useState("");
@@ -85,6 +95,7 @@ function AdminPage() {
         loadConfig(saved);
         loadActivity(saved);
         loadReviews(saved);
+        loadFaqs(saved);
       } else {
         sessionStorage.removeItem("cels_admin_token");
       }
@@ -124,6 +135,38 @@ function AdminPage() {
     finally { setDeletingId(""); }
   }
 
+  async function loadFaqs(t: string) {
+    setFaqsLoading(true);
+    try {
+      const data = await getFaqs();
+      setFaqs(data);
+    } catch { /* ignore */ }
+    finally { setFaqsLoading(false); }
+  }
+
+  async function handleAddFaq(e: React.FormEvent) {
+    e.preventDefault();
+    if (newQuestion.trim().length < 3 || newAnswer.trim().length < 3) return;
+    setAddingFaq(true);
+    try {
+      await addFaq({ data: { token, question: newQuestion.trim(), answer: newAnswer.trim() } });
+      setNewQuestion("");
+      setNewAnswer("");
+      await loadFaqs(token);
+    } catch { /* ignore */ }
+    finally { setAddingFaq(false); }
+  }
+
+  async function handleDeleteFaq(id: string) {
+    if (!window.confirm("Delete this FAQ? It will be removed from the public FAQ page.")) return;
+    setDeletingFaqId(id);
+    try {
+      await deleteFaq({ data: { token, id } });
+      setFaqs((prev) => (prev ? prev.filter((f) => f.id !== id) : prev));
+    } catch { /* ignore */ }
+    finally { setDeletingFaqId(""); }
+  }
+
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
     setError("");
@@ -151,6 +194,7 @@ function AdminPage() {
       loadConfig(t);
       loadActivity(t);
       loadReviews(t);
+      loadFaqs(t);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "OTP verification failed");
     } finally {
@@ -291,6 +335,7 @@ function AdminPage() {
   const tabs: { id: TabId; label: string }[] = [
     { id: "activity", label: "Activity" },
     { id: "reviews", label: "Reviews" },
+    { id: "faqs", label: "FAQs" },
     { id: "formula", label: "Formula" },
     { id: "tiers", label: "Tiers" },
     { id: "inverters", label: "Inverters" },
@@ -659,6 +704,103 @@ function AdminPage() {
                       >
                         <Trash2 className="h-4 w-4" />
                         {deletingId === review.id ? "Deleting…" : "Delete"}
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))
+            )}
+          </div>
+        )}
+
+        {/* FAQs tab */}
+        {activeTab === "faqs" && (
+          <div className="space-y-6">
+            {/* Add new FAQ */}
+            <Card className="border-border/60">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base">Add a question</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <form onSubmit={handleAddFaq} className="space-y-4">
+                  <div>
+                    <Label htmlFor="faq-q">Question</Label>
+                    <Input
+                      id="faq-q"
+                      value={newQuestion}
+                      onChange={(e) => setNewQuestion(e.target.value)}
+                      placeholder="e.g. Do you offer financing?"
+                      className="mt-1.5"
+                      maxLength={300}
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="faq-a">Answer</Label>
+                    <textarea
+                      id="faq-a"
+                      value={newAnswer}
+                      onChange={(e) => setNewAnswer(e.target.value)}
+                      placeholder="Write the answer customers will see…"
+                      rows={4}
+                      maxLength={3000}
+                      className="mt-1.5 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    />
+                  </div>
+                  <Button
+                    type="submit"
+                    disabled={addingFaq || newQuestion.trim().length < 3 || newAnswer.trim().length < 3}
+                    className="bg-brand-green text-white hover:bg-brand-green/90 gap-1.5"
+                  >
+                    <Plus className="h-4 w-4" />
+                    {addingFaq ? "Adding…" : "Add question"}
+                  </Button>
+                </form>
+              </CardContent>
+            </Card>
+
+            {/* Existing FAQs */}
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-semibold">
+                {faqs && faqs.length > 0 ? `${faqs.length} question${faqs.length > 1 ? "s" : ""}` : "Questions"}
+              </h2>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => loadFaqs(token)}
+                className="gap-1.5"
+                disabled={faqsLoading}
+              >
+                <RefreshCw className={cn("h-4 w-4", faqsLoading && "animate-spin")} />
+                Refresh
+              </Button>
+            </div>
+
+            {faqsLoading && faqs === null ? (
+              <p className="text-sm text-muted-foreground">Loading questions…</p>
+            ) : !faqs || faqs.length === 0 ? (
+              <Card className="border-border/60">
+                <CardContent className="py-10 text-center text-sm text-muted-foreground">
+                  No questions yet. Add one above.
+                </CardContent>
+              </Card>
+            ) : (
+              faqs.map((faq) => (
+                <Card key={faq.id} className="border-border/60">
+                  <CardContent className="p-5">
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="min-w-0">
+                        <p className="font-semibold text-foreground">{faq.question}</p>
+                        <p className="mt-2 text-sm text-muted-foreground">{faq.answer}</p>
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleDeleteFaq(faq.id)}
+                        disabled={deletingFaqId === faq.id}
+                        className="shrink-0 gap-1.5 text-destructive hover:text-destructive"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                        {deletingFaqId === faq.id ? "Deleting…" : "Delete"}
                       </Button>
                     </div>
                   </CardContent>

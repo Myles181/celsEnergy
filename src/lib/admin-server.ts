@@ -335,6 +335,69 @@ export const deleteReview = createServerFn()
     return { ok: true };
   });
 
+// ─── FAQs ─────────────────────────────────────────────────────────────────────
+
+export type Faq = {
+  id: string;
+  question: string;
+  answer: string;
+  sortOrder: number;
+};
+
+function mapFaq(r: Record<string, unknown>): Faq {
+  return {
+    id: String(r['id']),
+    question: String(r['question']),
+    answer: String(r['answer']),
+    sortOrder: Number(r['sort_order']),
+  };
+}
+
+// Public: list FAQs in display order.
+export const getFaqs = createServerFn().handler(async (): Promise<Faq[]> => {
+  try {
+    await initDb();
+    const sql = getDb();
+    const rows = await sql`
+      SELECT id, question, answer, sort_order
+      FROM faqs
+      ORDER BY sort_order ASC, created_at ASC
+    `;
+    return (rows as Array<Record<string, unknown>>).map(mapFaq);
+  } catch {
+    return [];
+  }
+});
+
+// Admin: add a FAQ (appended to the end of the list).
+export const addFaq = createServerFn()
+  .validator(z.object({
+    token: z.string(),
+    question: z.string().trim().min(3).max(300),
+    answer: z.string().trim().min(3).max(3000),
+  }))
+  .handler(async ({ data }): Promise<{ ok: boolean }> => {
+    await requireSession(data.token);
+    const sql = getDb();
+    const maxRow = await sql`SELECT COALESCE(MAX(sort_order), -1) AS m FROM faqs`;
+    const nextOrder = Number((maxRow[0] as Record<string, unknown>)?.['m'] ?? -1) + 1;
+    await sql`
+      INSERT INTO faqs (id, question, answer, sort_order)
+      VALUES (${crypto.randomUUID()}, ${data.question}, ${data.answer}, ${nextOrder})
+    `;
+    return { ok: true };
+  });
+
+// Admin: permanently remove a FAQ.
+export const deleteFaq = createServerFn()
+  .validator(z.object({ token: z.string(), id: z.string() }))
+  .handler(async ({ data }): Promise<{ ok: boolean }> => {
+    await requireSession(data.token);
+    const sql = getDb();
+    await sql`DELETE FROM faqs WHERE id = ${data.id}`;
+    return { ok: true };
+  });
+
 // ─── activity data (admin only) ──────────────────────────────────────────────
 
 export type ActivityData = {
