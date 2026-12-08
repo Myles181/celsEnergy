@@ -1145,10 +1145,10 @@ function ProjectGallery() {
   }, [api]);
 
   return (
-    <section className="relative overflow-hidden bg-gradient-to-br from-black via-neutral-900 to-black py-20 text-white sm:py-28">
+    <section className="relative overflow-hidden bg-brand-green py-20 text-white sm:py-28">
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-3xl text-center">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-gold/20 px-3.5 py-1 text-xs font-semibold uppercase tracking-wide text-brand-gold">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3.5 py-1 text-xs font-semibold uppercase tracking-wide text-white">
             <Sun className="h-3.5 w-3.5" />
             Our Work
           </span>
@@ -1181,8 +1181,8 @@ function ProjectGallery() {
                 </CarouselItem>
               ))}
             </CarouselContent>
-            <CarouselPrevious className="left-3 h-10 w-10 border-none bg-brand-gold text-black hover:bg-brand-gold/90" />
-            <CarouselNext className="right-3 h-10 w-10 border-none bg-brand-gold text-black hover:bg-brand-gold/90" />
+            <CarouselPrevious className="left-3 h-10 w-10 border-none bg-white/90 text-brand-green hover:bg-white" />
+            <CarouselNext className="right-3 h-10 w-10 border-none bg-white/90 text-brand-green hover:bg-white" />
           </Carousel>
 
           {/* dots */}
@@ -1194,7 +1194,7 @@ function ProjectGallery() {
                 aria-label={`Go to slide ${i + 1}`}
                 className={cn(
                   "h-2 rounded-full transition-all",
-                  i === current ? "w-6 bg-brand-gold" : "w-2 bg-white/30 hover:bg-white/60"
+                  i === current ? "w-6 bg-white" : "w-2 bg-white/40 hover:bg-white/70"
                 )}
               />
             ))}
