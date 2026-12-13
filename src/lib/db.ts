@@ -139,7 +139,7 @@ const DEFAULT_FAQS: { question: string; answer: string }[] = [
   {
     question: "What areas do you cover?",
     answer:
-      "We install and service solar systems for homes and businesses across Nigeria, with our core team based in and around Owerri and Lagos. If you're outside these areas, reach out on WhatsApp and we'll confirm coverage for your location.",
+      "We install and service solar systems for homes and businesses across Nigeria, with our office and core team based in Owerri, Imo State. If you're outside this area, reach out on WhatsApp and we'll confirm coverage for your location.",
   },
   {
     question: "How do I know what size system I need?",

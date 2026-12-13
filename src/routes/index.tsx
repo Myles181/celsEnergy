@@ -100,6 +100,13 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
+// CELS Energy office location (Owerri, Imo State).
+const OFFICE_ADDRESS = "Oshimiri Udo Shopping Plaza, FUTO Back Gate, Umuchima, Owerri, Imo State";
+const GOOGLE_MAPS_PLACE =
+  "https://www.google.com/maps/place/CELs+Energy+Enterprise+LTD/@5.3974787,7.0072117,17z/data=!3m1!4b1!4m6!3m5!1s0x10425fb4ff662ca9:0xc91a3db6594ac58d!8m2!3d5.3974787!4d7.009792!16s%2Fg%2F11z84721v7";
+// Keyless interactive embed (no API key / billing needed).
+const GOOGLE_MAPS_EMBED = "https://maps.google.com/maps?q=5.3974787,7.009792&z=16&output=embed";
+
 const navLinks = [
   { label: "Services", href: "#services" },
   { label: "Calculator", href: "#calculator" },
@@ -258,7 +265,7 @@ function Index() {
           <div className="absolute inset-0">
             <img
               src={heroImage}
-              alt="Solar panels installed on a home roof in Lagos"
+              alt="Solar panels installed on a home roof in Owerri"
               className="h-full w-full object-cover"
               width={1344}
               height={896}
@@ -330,7 +337,7 @@ function Index() {
                 { value: "500+", label: "Installations completed" },
                 { value: "10MW+", label: "Solar capacity deployed" },
                 { value: "24/7", label: "Support available" },
-                { value: "5+ years", label: "Serving Southwest Nigeria" },
+                { value: "5+ years", label: "Serving Nigeria & beyond" },
               ].map((stat, i) => (
                 <Reveal key={stat.label} delay={i * 90} className="space-y-1">
                   <p className="text-3xl font-bold text-brand-green">{stat.value}</p>
@@ -692,7 +699,7 @@ function Index() {
                     {
                       icon: Phone,
                       title: "Responsive local support",
-                      description: "Our Lagos-based team is reachable before, during, and after installation.",
+                      description: "Our Owerri-based team is reachable before, during, and after installation.",
                     },
                   ].map((item) => (
                     <div key={item.title} className="flex gap-4">
@@ -772,14 +779,35 @@ function Index() {
                       <p className="text-white/80 text-sm">info@celsenergy.com</p>
                     </div>
                   </a>
-                  <div className="flex items-start gap-4 p-2">
+                  <a
+                    href={GOOGLE_MAPS_PLACE}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-start gap-4 p-2 rounded-lg hover:bg-white/10 transition-colors"
+                  >
                     <div className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/10 text-brand-gold">
                       <MapPin className="h-5 w-5" />
                     </div>
                     <div>
                       <p className="font-medium text-white">Visit our office</p>
-                      <p className="text-white/80 text-sm">Lagos, Lagos State, Nigeria</p>
+                      <p className="text-white/80 text-sm">{OFFICE_ADDRESS}</p>
+                      <p className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-brand-gold">
+                        Open in Google Maps
+                        <ArrowUpRight className="h-3.5 w-3.5" />
+                      </p>
                     </div>
+                  </a>
+
+                  {/* Interactive location map */}
+                  <div className="overflow-hidden rounded-xl border border-white/20 shadow-lg">
+                    <iframe
+                      src={GOOGLE_MAPS_EMBED}
+                      title="CELS Energy office location on Google Maps"
+                      loading="lazy"
+                      referrerPolicy="no-referrer-when-downgrade"
+                      className="h-56 w-full border-0"
+                      allowFullScreen
+                    />
                   </div>
                 </div>
               </Reveal>
@@ -830,8 +858,8 @@ function Index() {
                 />
               </div>
               <p className="text-sm text-muted-foreground">
-                Reliable solar power solutions for homes and businesses in Nigeria and across
-                Southwest Nigeria.
+                Based in Owerri, Imo State — delivering reliable solar power for homes and
+                businesses across Nigeria and beyond.
               </p>
             </div>
             <div>
@@ -858,9 +886,16 @@ function Index() {
             <div>
               <h4 className="font-semibold text-foreground">Contact</h4>
               <ul className="mt-4 space-y-2 text-sm text-muted-foreground">
-                <li className="flex items-center gap-2">
-                  <MapPin className="h-4 w-4 text-brand-green shrink-0" />
-                  Lagos, Lagos State, Nigeria
+                <li className="flex items-start gap-2">
+                  <MapPin className="mt-0.5 h-4 w-4 text-brand-green shrink-0" />
+                  <a
+                    href={GOOGLE_MAPS_PLACE}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-brand-green transition-colors"
+                  >
+                    {OFFICE_ADDRESS}
+                  </a>
                 </li>
                 <li className="flex items-center gap-2">
                   <Mail className="h-4 w-4 text-brand-green shrink-0" />
