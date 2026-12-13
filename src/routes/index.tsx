@@ -913,14 +913,14 @@ function Index() {
           <div className="mt-12 border-t border-border/60 pt-8 text-center text-sm text-muted-foreground">
             <p>© {new Date().getFullYear()} CELS Energy Limited. All rights reserved.</p>
             <p className="mt-2">
-              Site built by{" "}
+              Contact{" "}
               <a
-                href="https://wa.me/2347048568350"
+                href="https://myles001profile.vercel.app/"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="font-medium text-brand-green hover:underline"
               >
-                Myles
+                Developer
               </a>
             </p>
           </div>
